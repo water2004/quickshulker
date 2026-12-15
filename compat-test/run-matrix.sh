@@ -24,8 +24,9 @@ fi
 
 # Keep one real dedicated server alive across clients. Nothing is mocked in the
 # handshake or inventory packet paths. Bind only loopback, with offline test IDs.
+echo "Starting Minecraft $mc compatibility server"
 ./gradlew -p compat-test runServer -PquickShulkerJar="$jar" \
-  -PmatrixName=ci-server -PmatrixPort=25574 --console=plain >"$results/server.log" 2>&1 &
+  -PmatrixName=ci-server -PmatrixPort=25574 --console=plain > >(tee "$results/server.log") 2>&1 &
 server_pid=$!
 cleanup() {
   touch "$results/ci-server-stop"
@@ -38,21 +39,21 @@ cleanup() {
 }
 trap cleanup EXIT
 for ((i=0; i<180; i++)); do
-  if grep -q 'Done (' "$results/server.log"; then break; fi
-  if ! kill -0 "$server_pid" 2>/dev/null; then cat "$results/server.log"; exit 1; fi
+  if grep -qs 'Done (' "$results/server.log"; then break; fi
+  if ! kill -0 "$server_pid" 2>/dev/null; then exit 1; fi
   sleep 1
 done
 grep -q 'Done (' "$results/server.log"
 
 run_client() {
-  name="$1"; task="$2"; shift 2
-  # Xvfb defaults to an 8-bit screen, which has no GLX visual. Minecraft's
-  # client then fails before the compatibility driver can connect. Use a
-  # 24-bit screen and explicitly enable GLX/render so Mesa can provide a
-  # software OpenGL context on headless CI runners.
-  timeout 240s xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew -p compat-test "$task" \
+  local name="$1" task="$2"
+  shift 2
+  echo "Starting $name client (timeout: 240s)"
+  # RenderPearl skips Mesa's CPU Vulkan device by default on 26.4.
+  JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Drenderpearl.vulkan.allowcpudevice=true" \
+    timeout -k 15s 240s xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew -p compat-test "$task" \
     -PmatrixName="ci-$name" -PmatrixPort=25574 --console=plain "$@" \
-    >"$results/$name.log" 2>&1 || { cat "$results/$name.log"; return 1; }
+    2>&1 | tee "$results/$name.log"
   grep '^PASS ' "$results/ci-$name.txt"
   grep '^PASS authoritative ' "$results/ci-server-server.txt"
   cp "$results/ci-server-server.txt" "$results/ci-$name-server.txt"
