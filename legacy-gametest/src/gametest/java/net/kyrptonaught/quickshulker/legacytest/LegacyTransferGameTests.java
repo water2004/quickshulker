@@ -138,7 +138,7 @@ public final class LegacyTransferGameTests {
         player.getInventory().setItem(SOURCE_SLOT,
                 new ItemStack(Items.STONE, 12));
         ItemStack host = LegacyTestSupport.box();
-        Slot denied = new Slot(player.getInventory(), SOURCE_SLOT, 0, 0) {
+        Slot denied = new Slot(player.getInventory(), SOURCE_SLOT, 0, 0, Slot.Section.INVENTORY) {
             @Override
             public boolean mayPickup(Player ignored) {
                 return false;
@@ -167,7 +167,7 @@ public final class LegacyTransferGameTests {
         ItemStack host = LegacyTestSupport.box(full);
         player.getInventory().setItem(SOURCE_SLOT,
                 new ItemStack(Items.STONE, 12));
-        Slot source = new Slot(player.getInventory(), SOURCE_SLOT, 0, 0);
+        Slot source = new Slot(player.getInventory(), SOURCE_SLOT, 0, 0, Slot.Section.INVENTORY);
 
         BundleHelper.bundleItemIntoStack(player, host,
                 player.getInventory().getItem(SOURCE_SLOT), source, null);

@@ -205,7 +205,7 @@ public final class LegacyKnownBugGameTests {
                 new ItemStack(Items.DIRT, 8),
                 new ItemStack(Items.STONE, 12));
         player.getInventory().setItem(10, new ItemStack(Items.DIRT, 60));
-        Slot output = new Slot(player.getInventory(), 10, 0, 0);
+        Slot output = new Slot(player.getInventory(), 10, 0, 0, Slot.Section.INVENTORY);
 
         ItemStack result = BundleHelper.unbundleItem(player, host, output);
 
@@ -236,7 +236,7 @@ public final class LegacyKnownBugGameTests {
         ServerPlayer player = LegacyTestSupport.player(helper);
         ItemStack host = LegacyTestSupport.box(new ItemStack(Items.STONE, 12));
         player.getInventory().setItem(10, new ItemStack(Items.DIRT, 64));
-        Slot output = new Slot(player.getInventory(), 10, 0, 0);
+        Slot output = new Slot(player.getInventory(), 10, 0, 0, Slot.Section.INVENTORY);
 
         ItemStack result = BundleHelper.unbundleItem(player, host, output);
 

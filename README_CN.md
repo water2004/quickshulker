@@ -3,13 +3,13 @@
 [English](README.md)
 
 [![GitHub release](https://img.shields.io/github/v/release/water2004/quickshulker?include_prereleases)](https://github.com/water2004/quickshulker/releases)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-blue)](#下载)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-blue)](#下载)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 > [!IMPORTANT]
 > 本项目是 [MoRanpcy/quickshulker](https://github.com/MoRanpcy/quickshulker) 的持续维护分支。本仓库拥有独立的发布、兼容范围、API、问题追踪和文档；请只从 [water2004/quickshulker Releases](https://github.com/water2004/quickshulker/releases) 下载本分支。
 
-Quick Shulker 是一个 Fabric 模组，可以直接打开玩家手中或物品栏内的实用物品，并在玩家携带的容器中快速存取物品。本分支支持 Minecraft 26.2 与 26.3，保留既有公共扩展 API，允许未安装客户端模组的玩家安全使用服务端收纳袋兼容界面，并为其他模组增加不依赖界面的潜影盒 API。
+Quick Shulker 是一个 Fabric 模组，可以直接打开玩家手中或物品栏内的实用物品，并在玩家携带的容器中快速存取物品。主分支面向 Minecraft 26.4，26.2 和 26.3 由同名分支维护。本项目保留既有公共扩展 API，允许未安装客户端模组的玩家安全使用服务端收纳袋兼容界面，并为其他模组增加不依赖界面的潜影盒 API。
 
 ## 下载
 
@@ -22,13 +22,13 @@ Quick Shulker 4.0 在保留既有公共 API 与玩家功能的同时，增加无
 | 26.2 | [4.0.1-26.2](https://github.com/water2004/quickshulker/releases/tag/4.0.1-26.2) |
 | 26.3 | [4.0.1+26.3](https://github.com/water2004/quickshulker/releases/tag/4.0.1%2B26.3) |
 
-两个 Minecraft 版本的文件不能混用。
+26.4 请从 `main` 构建，或在[发布页](https://github.com/water2004/quickshulker/releases)提供对应版本后下载。不同 Minecraft 版本的文件不能混用。
 
 ## 运行要求
 
-- Minecraft 26.2 或 26.3
-- [Fabric Loader](https://fabricmc.net/use/installer/)
-- [Fabric API](https://modrinth.com/mod/fabric-api)
+- Minecraft 26.4（旧版使用 `26.2` 或 `26.3` 分支）
+- [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.0 及以上（26.4）
+- [Fabric API](https://modrinth.com/mod/fabric-api) 0.169.2 及以上（26.4）
 - Java 25
 
 [Mod Menu](https://modrinth.com/mod/modmenu) 是可选前置。没有 Mod Menu 时，也可使用默认的小键盘 `+` 打开内置设置界面。
@@ -231,7 +231,7 @@ cd quickshulker
 
 Windows 使用 `gradlew.bat`。发布 jar 输出到 `build/libs/`。
 
-主测试锁定快速打开、潜影盒事务和原版 v3 数据包契约，并检查 Fabric 握手注册表不会要求 Quick Shulker 客户端；`legacy-gametest/` 检查继续保留的公共扩展 API。`compat-test/` 使用独立服务端和真实客户端，验证纯原版、未装 QS 的 Fabric、原版 v3、v4 四种连接及容器取物行为，CI 发布前必须全部通过。`main` 分支上的标签发布 Minecraft 26.3 文件，`26.2` 分支上的标签发布 Minecraft 26.2 文件。
+主测试锁定快速打开、潜影盒事务和原版 v3 数据包契约，并检查 Fabric 握手注册表不会要求 Quick Shulker 客户端；`legacy-gametest/` 检查继续保留的公共扩展 API。`compat-test/` 使用独立服务端和真实客户端，验证纯原版、未装 QS 的 Fabric 和 v4 客户端的连接及容器取物行为；指定匹配的上游版本时，还会验证原版 v3 客户端。CI 发布前必须通过对应测试。`+26.4` 标签对应 `main`，旧版由各自的游戏版本分支维护。
 
 ## 许可证
 

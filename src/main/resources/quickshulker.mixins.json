@@ -7,7 +7,6 @@
     "CraftingMenuMixin",
     "AnvilMenuMixin",
     "ItemMixin",
-    "SlotAccessor",
     "ContainerOpenMixin",
     "PlayerInventoryMixin"
   ],

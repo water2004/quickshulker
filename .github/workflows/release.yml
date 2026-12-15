@@ -6,6 +6,7 @@ on:
       - main
       - "26.1"
       - "26.2"
+      - "26.3"
     tags:
       - "[0-9]*"
   pull_request:
@@ -13,6 +14,7 @@ on:
       - main
       - "26.1"
       - "26.2"
+      - "26.3"
 
 permissions:
   contents: read
@@ -85,7 +87,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 mesa-vulkan-drivers
 
-      - name: Verify real vanilla, Fabric, original-v3 and v4 clients
+      - name: Verify real client connections and inventory transfers
         env:
           # The matrix launches real Minecraft clients under Xvfb. Force Mesa
           # software rendering so the test does not depend on a GPU-backed
@@ -129,7 +131,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_REF_NAME" in
-            *+26.3) release_branch="main" ;;
+            *+26.4) release_branch="main" ;;
+            *+26.3) release_branch="26.3" ;;
             *-26.2) release_branch="26.2" ;;
             *-26.1) release_branch="26.1" ;;
             *)

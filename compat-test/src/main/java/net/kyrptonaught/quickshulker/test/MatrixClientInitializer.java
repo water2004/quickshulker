@@ -1,11 +1,18 @@
 package net.kyrptonaught.quickshulker.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.component.DataComponents;
@@ -18,6 +25,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public final class MatrixClientInitializer implements ClientModInitializer {
     private static final String API_CLASS =
@@ -49,6 +58,12 @@ public final class MatrixClientInitializer implements ClientModInitializer {
                 case WAIT_TITLE -> connect(client);
                 case WAIT_JOIN -> waitForInventory(client);
                 case WAIT_DIRECT -> verifyDirectTransfer(client);
+                case WAIT_SETTINGS -> {
+                    if (stageTicks >= 5) {
+                        client.gui.setScreen(null);
+                        beginBundle(client);
+                    }
+                }
                 case WAIT_HELD -> openHeld(client);
                 case WAIT_MENU -> takeStone(client);
                 case WAIT_AUTHORITATIVE_ITEM -> verifyAuthoritativeItem(client);
@@ -173,7 +188,11 @@ public final class MatrixClientInitializer implements ClientModInitializer {
         }
         if (++authoritativeTicks < 3) return;
 
-        beginBundle(client);
+        // Let the real client initialize and render the built-in controls without Mod Menu.
+        Class<?> settings = Class.forName("net.kyrptonaught.quickshulker.config.ModConfigMenu");
+        Screen screen = (Screen) settings.getMethod("getModConfigMenu", Screen.class).invoke(null, (Screen) null);
+        client.gui.setScreen(screen);
+        advance(Stage.WAIT_SETTINGS);
     }
 
     private static void takeStone(Minecraft client) {
@@ -186,6 +205,7 @@ public final class MatrixClientInitializer implements ClientModInitializer {
         }
         if (bundlePhase) {
             int expectedSlots = System.getProperty("quickshulker.matrix.expectedClient").equals("new") ? 100 : 90;
+            if (expectedSlots == 100) verifyBundleScrolling(client.gui.screen());
             if (menu.slots.size() != expectedSlots) {
                 throw new AssertionError("Bundle menu slot count=" + menu.slots.size() + ", expected=" + expectedSlots);
             }
@@ -234,14 +254,42 @@ public final class MatrixClientInitializer implements ClientModInitializer {
     }
 
     private static void openModded(Minecraft client, int slot) throws Exception {
-        Class<?> packet = Class.forName(LEGACY_PACKET_CLASS);
         if (System.getProperty("quickshulker.matrix.expectedClient").equals("new")) {
-            packet.getMethod("sendOpenPacket", int.class, ItemStack.class)
-                    .invoke(null, slot, client.player.getInventory().getItem(slot));
+            InventoryScreen inventory = new InventoryScreen(client.player);
+            client.gui.setScreen(inventory);
+            SlotWidget target = widgets(inventory).filter(w -> w.slot().index == slot).findFirst().orElseThrow();
+            var window = client.getWindow();
+            double x = target.getX() + 9;
+            double y = target.getY() + 9;
+            client.mouseHandler.setIgnoreFirstMove();
+            client.mouseHandler.onMove(window.handle(), x * window.getScreenWidth() / window.getGuiScaledWidth(),
+                    y * window.getScreenHeight() / window.getGuiScaledHeight(), 0, 0);
+            inventory.mouseClicked(new MouseButtonEvent(x, y,
+                    new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
         } else {
-            packet.getMethod("sendOpenPacket", int.class).invoke(null, slot);
+            Class.forName(LEGACY_PACKET_CLASS).getMethod("sendOpenPacket", int.class).invoke(null, slot);
         }
         advance(Stage.WAIT_MENU);
+    }
+
+    private static Stream<SlotWidget> widgets(Screen screen) {
+        return screen.children().stream().filter(SlotGroup.class::isInstance).map(SlotGroup.class::cast)
+                .flatMap(group -> group.children().stream());
+    }
+
+    private static void verifyBundleScrolling(Screen screen) {
+        checkVisibleSlots(screen, 0);
+        screen.mouseScrolled(0, 0, 0, -3);
+        checkVisibleSlots(screen, 24);
+        screen.mouseScrolled(0, 0, 0, 3);
+        checkVisibleSlots(screen, 0);
+    }
+
+    private static void checkVisibleSlots(Screen screen, int first) {
+        var indices = widgets(screen).map(w -> w.slot().index).filter(i -> i < 64).sorted().toList();
+        if (!indices.equals(IntStream.range(first, first + 40).boxed().toList())) {
+            throw new AssertionError("Incorrect visible bundle slots at " + first + ": " + indices);
+        }
     }
 
     private static int countLooseDiamonds(Minecraft client) {
@@ -315,6 +363,7 @@ public final class MatrixClientInitializer implements ClientModInitializer {
         WAIT_TITLE,
         WAIT_JOIN,
         WAIT_DIRECT,
+        WAIT_SETTINGS,
         WAIT_HELD,
         WAIT_MENU,
         WAIT_AUTHORITATIVE_ITEM,

@@ -546,7 +546,7 @@ public final class QuickShulkerTransferGameTests {
         player.getInventory().setItem(OUTPUT_SLOT, new ItemStack(Items.DIRT, 60));
 
         ItemStack result = BundleHelper.unbundleItem(
-                player, source, new Slot(player.getInventory(), OUTPUT_SLOT, 0, 0));
+                player, source, new Slot(player.getInventory(), OUTPUT_SLOT, 0, 0, Slot.Section.INVENTORY));
         helper.assertTrue(result != null, "Legacy unbundle should report success");
         helper.assertValueEqual(player.getInventory().getItem(OUTPUT_SLOT).getCount(), 64,
                 "Unbundle should skip an incompatible later source slot");

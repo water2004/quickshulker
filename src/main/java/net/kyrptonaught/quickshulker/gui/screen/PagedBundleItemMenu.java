@@ -166,7 +166,7 @@ public class PagedBundleItemMenu extends AbstractContainerMenu {
 
     private static class ControlSlot extends Slot {
         ControlSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Slot.Section.CONTAINER);
         }
 
         @Override
@@ -189,7 +189,7 @@ public class PagedBundleItemMenu extends AbstractContainerMenu {
         private final BundleContainer backing;
 
         BundlePageSlot(Container pageView, BundleContainer backing, int slot, int x, int y) {
-            super(pageView, slot, x, y);
+            super(pageView, slot, x, y, Slot.Section.CONTAINER);
             this.backing = backing;
         }
 

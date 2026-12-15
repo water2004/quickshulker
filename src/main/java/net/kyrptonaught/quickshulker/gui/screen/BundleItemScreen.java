@@ -4,27 +4,29 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+
+import java.util.ArrayList;
+
+import static net.kyrptonaught.quickshulker.gui.screen.BundleItemMenu.COLUMNS;
+import static net.kyrptonaught.quickshulker.gui.screen.BundleItemMenu.VISIBLE_ROWS;
 
 @Environment(EnvType.CLIENT)
 public class BundleItemScreen extends AbstractContainerScreen<BundleItemMenu> {
     private static final Identifier SCROLLER_TEXTURE = Identifier.withDefaultNamespace("container/creative_inventory/scroller");
-    private static final Identifier SCROLLER_DISABLED_TEXTURE = Identifier.withDefaultNamespace("container/creative_inventory/scroller_disabled");
     private static final Identifier CONTAINER_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
     private static final Identifier SCROLLBAR_BACKGROUND_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/creative_inventory/tab_items.png");
     private static final int SCROLLBAR_WIDTH = 12;
     private static final int SCROLLBAR_HEIGHT = 15;
     private float scrollPosition;
     private boolean scrolling;
-
-    private static final int ROWS_COUNT = 5;
-    private static final int COLUMNS_COUNT = 8;
 
     public BundleItemScreen(BundleItemMenu handler, Inventory inventory, Component title) {
         super(handler, inventory, title, 176, 202);
@@ -34,34 +36,45 @@ public class BundleItemScreen extends AbstractContainerScreen<BundleItemMenu> {
     }
 
     @Override
-    protected void init(){
-        super.init();
+    protected void updateSlotWidgets() {
+        // Scrolling changes only the visible widgets, never the server's 64 slot indices.
+        int firstRow = menu.getRow(scrollPosition);
+        var widgets = new ArrayList<SlotWidget>();
+        var tooltip = SlotWidget.defaultTooltip(minecraft);
+        for (Slot slot : menu.slots) {
+            int top = topPos;
+            if (slot.getSection() == Slot.Section.CONTAINER) {
+                int row = slot.getContainerSlot() / COLUMNS;
+                if (row < firstRow || row >= firstRow + VISIBLE_ROWS) continue;
+                top -= firstRow * 18;
+            }
+            widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, top, tooltip));
+        }
+        setSlotWidgets(widgets);
+    }
+
+    private void scrollTo(float position) {
+        int previousRow = menu.getRow(scrollPosition);
+        scrollPosition = position;
+        if (menu.getRow(position) != previousRow) updateSlotWidgets();
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
-        super.extractRenderState(context, mouseX, mouseY, deltaTicks);
-        this.extractTooltip(context, mouseX, mouseY);
-    }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
-        context.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, ROWS_COUNT * 18 + 17, 256, 256);
-        context.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_TEXTURE, this.leftPos, this.topPos + ROWS_COUNT * 18 + 17, 0.0F, 126.0F, this.imageWidth, 96, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        context.blit(GuiPipeline.TEXTURED, CONTAINER_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, VISIBLE_ROWS * 18 + 17, 256, 256);
+        context.blit(GuiPipeline.TEXTURED, CONTAINER_TEXTURE, this.leftPos, this.topPos + VISIBLE_ROWS * 18 + 17, 0.0F, 126.0F, this.imageWidth, 96, 256, 256);
         this.drawScrollbarBackground(context);
         int i = this.leftPos + 156;
         int j = this.topPos + 18;
         int k = j + 88;
-        context.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_TEXTURE, i, j + (int) ((k - j - SCROLLBAR_HEIGHT) * this.scrollPosition), SCROLLBAR_WIDTH, SCROLLBAR_HEIGHT);
+        context.blitSprite(GuiPipeline.TEXTURED, SCROLLER_TEXTURE, i, j + (int) ((k - j - SCROLLBAR_HEIGHT) * this.scrollPosition), SCROLLBAR_WIDTH, SCROLLBAR_HEIGHT);
     }
 
-
-
     public void drawScrollbarBackground(GuiGraphicsExtractor context){
-        int i = this.leftPos + 8 + COLUMNS_COUNT * 18 - 1;
+        int i = this.leftPos + 8 + COLUMNS * 18 - 1;
         int j = this.topPos + 18 - 1;
-        context.blit(RenderPipelines.GUI_TEXTURED, SCROLLBAR_BACKGROUND_TEXTURE, i, j, 170, 17, 18, 72, 256, 256);
-        context.blit(RenderPipelines.GUI_TEXTURED, SCROLLBAR_BACKGROUND_TEXTURE, i, j + 72, 170, 111, 18, 18, 256, 256);
+        context.blit(GuiPipeline.TEXTURED, SCROLLBAR_BACKGROUND_TEXTURE, i, j, 170, 17, 18, 72, 256, 256);
+        context.blit(GuiPipeline.TEXTURED, SCROLLBAR_BACKGROUND_TEXTURE, i, j + 72, 170, 111, 18, 18, 256, 256);
     }
 
     @Override
@@ -93,8 +106,7 @@ public class BundleItemScreen extends AbstractContainerScreen<BundleItemMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        this.scrollPosition = this.menu.getScrollPosition(this.scrollPosition, verticalAmount);
-        this.menu.scrollItems(this.scrollPosition);
+        scrollTo(menu.getScrollPosition(scrollPosition, verticalAmount));
         return true;
     }
 
@@ -103,9 +115,7 @@ public class BundleItemScreen extends AbstractContainerScreen<BundleItemMenu> {
         if(this.scrolling){
             int i = this.topPos + 18;
             int j = i + 88;
-            this.scrollPosition = ((float) click.y() - i - 7.5F) / (j - i - 15.0F);
-            this.scrollPosition = Mth.clamp(this.scrollPosition, 0.0F, 1.0F);
-            this.menu.scrollItems(this.scrollPosition);
+            scrollTo(Math.clamp(((float) click.y() - i - 7.5F) / (j - i - 15.0F), 0.0F, 1.0F));
             return true;
         }else {
             return super.mouseDragged(click, offsetX, offsetY);

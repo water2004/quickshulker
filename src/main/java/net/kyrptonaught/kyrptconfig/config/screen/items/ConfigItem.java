@@ -146,12 +146,12 @@ public abstract class ConfigItem<T> {
         return false;
     }
 
-    public void extractRenderState(GuiGraphicsExtractor context, int x, int y, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context, int x, int y) {
         if (isHidden) return;
 
         int width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         int height = y + getHeaderSize();
-        if (mouseY > y && mouseY < height)
+        if (context.mouseY() > y && context.mouseY() < height)
             context.fill(0, y - 1, width, height + 1, ARGB.color(50, 255, 255, 255));
 
         context.text(Minecraft.getInstance().font, this.fieldTitle, x, y + 6, -1, true);
@@ -160,13 +160,15 @@ public abstract class ConfigItem<T> {
             this.resetButton.setY(y);
             this.resetButton.setX(width - resetButton.getWidth() - 20);
             resetButton.active = !isValueDefault();
-            resetButton.extractRenderState(context, mouseX, mouseY, delta);
+            resetButton.extractRenderState(context);
         }
 
     }
 
-    public void extractRenderState2(GuiGraphicsExtractor context, int x, int y, int mouseX, int mouseY, float delta) {
+    public void extractRenderState2(GuiGraphicsExtractor context, int x, int y) {
         if (isHidden) return;
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
         if (mouseX > x && mouseX < x + Minecraft.getInstance().font.width(fieldTitle) &&
                 mouseY > y && mouseY < y + 12)
             renderToolTip(context, mouseX, mouseY);

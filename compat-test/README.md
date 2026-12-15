@@ -7,8 +7,11 @@ client results and the authoritative server inventory after extraction.
   mixins, Quick Shulker or any mod entrypoints. A test-only driver schedules input
   on the client main thread. Merely disabling a Fabric receiver is not vanilla.
 - `runClient` without `-PquickShulkerJar` tests Fabric API without Quick Shulker.
-- The original-v3 case downloads the matching upstream release, not a stub.
-- The v4 case checks direct transfer and the enhanced 64-slot bundle interface.
+- When pinned, the original-v3 case downloads the matching upstream release,
+  not a stub. No 26.4 client is pinned yet. Set `ORIGINAL_V3_VERSION` to a
+  matching upstream 3.x tag to include it; a failed download fails the run.
+  The separate v3 wire-contract tests always run.
+- The v4 case checks direct transfer, inventory right-click, and both ends of the scrolling 64-slot bundle interface.
 
 Every client must join, extract four stone from a carried shulker and four diamonds
 from a carried bundle, close the menu, and leave exactly those items in the server
@@ -19,7 +22,7 @@ On Linux (JDK 25, Xvfb, curl):
 
 ```sh
 ./gradlew build
-bash compat-test/run-matrix.sh build/libs/quickshulker-4.0.1+26.3.jar
+bash compat-test/run-matrix.sh build/libs/quickshulker-4.0.1+26.4.jar
 ```
 
 The fixture binds loopback only. Results and logs are in `build/matrix-results`

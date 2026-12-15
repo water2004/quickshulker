@@ -2,10 +2,12 @@ package net.kyrptonaught.kyrptconfig.keybinding;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.kyrptonaught.quickshulker.mixin.HandledScreenInvoker;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.Slot;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.sdl.SDLMouse;
 
@@ -39,9 +41,16 @@ final class MouseInputTest {
 
     @Test
     void dragBridgeUsesVanillaEventToContainerButtonConversion() throws Exception {
-        Class<?>[] parameters = {Slot.class, int.class, MouseButtonEvent.class, ContainerInput.class};
+        Class<?>[] parameters = {SlotWidget.class, int.class, int.class, ContainerInput.class};
         assertNotNull(AbstractContainerScreen.class.getDeclaredMethod("slotClicked", parameters));
         assertNotNull(HandledScreenInvoker.class.getMethod("QS$onMouseClick", parameters));
+        assertEquals(AbstractContainerScreen.class.getDeclaredMethod("getHoveredSlot").getReturnType(),
+                HandledScreenInvoker.class.getMethod("QS$getHoveredSlot").getReturnType());
+
+        var convert = AbstractContainerScreen.class.getDeclaredMethod("getContainerClickButton", MouseButtonEvent.class);
+        convert.setAccessible(true);
+        var rightClick = new MouseButtonEvent(0, 0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
+        assertEquals(AbstractContainerMenu.CONTAINER_CLICK_SECONDARY, convert.invoke(null, rightClick));
     }
 
     private static void assertBinding(String name, int button, int mask) {

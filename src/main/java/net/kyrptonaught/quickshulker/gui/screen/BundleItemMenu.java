@@ -1,7 +1,6 @@
 package net.kyrptonaught.quickshulker.gui.screen;
 
 import com.mojang.serialization.DataResult;
-import net.kyrptonaught.quickshulker.mixin.SlotAccessor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,9 +16,8 @@ public class BundleItemMenu extends AbstractContainerMenu {
     private static final int CONTAINER_SIZE = 64;
     private final Container container;
 
-    private static final int VISIBLE_ROWS = 5;
-    private static final int ROWS = 8;
-    private static final int CLOS = 8;
+    static final int VISIBLE_ROWS = 5;
+    static final int COLUMNS = 8;
 
     public BundleItemMenu(int syncId, Inventory playerInventory) {
         this(syncId, playerInventory, new BundleContainer(CONTAINER_SIZE));
@@ -31,35 +29,10 @@ public class BundleItemMenu extends AbstractContainerMenu {
         this.container = container;
         container.startOpen(playerInventory.player);
 
-        for(int i = 0; i < this.container.getContainerSize(); i++){
-            int col = i % CLOS;
-            int row = (i - col) / CLOS;
-            if(row < VISIBLE_ROWS){
-                this.addSlot(new BundleSlot(container, i, 8 + col * 18, 18 + row * 18));
-            }else{
-                this.addSlot(new BundleSlot(container, i, Integer.MIN_VALUE, Integer.MIN_VALUE));
-            }
+        for (int i = 0; i < CONTAINER_SIZE; i++) {
+            addSlot(new BundleSlot(container, i, 8 + i % COLUMNS * 18, 18 + i / COLUMNS * 18));
         }
-
-        this.addStandardInventorySlots(playerInventory, 8, 18 + VISIBLE_ROWS * 18 + 13);
-    }
-
-    public void scrollItems(float position){
-        int r = this.getRow(position);
-
-        for(int i = 0; i < this.container.getContainerSize(); i++){
-            int col = i % CLOS;
-            int row = (i - col) / CLOS;
-
-            Slot slot = this.getSlot(i);
-            if(row < r || row >= r + VISIBLE_ROWS){
-                ((SlotAccessor) slot).setX(Integer.MIN_VALUE);
-                ((SlotAccessor) slot).setY(Integer.MIN_VALUE);
-            }else{
-                ((SlotAccessor) slot).setX(8 + col * 18);
-                ((SlotAccessor) slot).setY(18 + (row - r) * 18);
-            }
-        }
+        addStandardInventorySlots(playerInventory, 8, 18 + VISIBLE_ROWS * 18 + 13);
     }
 
     public int countCanInsertToBundle(ItemStack insertStack){
@@ -178,15 +151,15 @@ public class BundleItemMenu extends AbstractContainerMenu {
     }
 
     protected int getOverflowRows(){
-        return Mth.positiveCeilDiv(this.container.getContainerSize(), CLOS) - VISIBLE_ROWS;
+        return Mth.positiveCeilDiv(this.container.getContainerSize(), COLUMNS) - VISIBLE_ROWS;
     }
 
     protected float getScrollPosition(int row) {
-        return Mth.clamp((float)row / this.getOverflowRows(), 0.0F, 1.0F);
+        return Math.clamp((float)row / this.getOverflowRows(), 0.0F, 1.0F);
     }
 
     protected float getScrollPosition(float current, double amount){
-        return Mth.clamp(current - (float) (amount / this.getOverflowRows()), 0.0F, 1.0F);
+        return Math.clamp(current - (float) (amount / this.getOverflowRows()), 0.0F, 1.0F);
     }
 
     protected int getRow(float scroll){
@@ -199,7 +172,7 @@ public class BundleItemMenu extends AbstractContainerMenu {
 
     class BundleSlot extends Slot {
         public BundleSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.CONTAINER);
         }
 
         @Override

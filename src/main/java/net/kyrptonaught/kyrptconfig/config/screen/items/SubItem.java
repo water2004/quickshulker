@@ -112,8 +112,8 @@ public class SubItem<E> extends ConfigItem<E> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int x, int y, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, x, y, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context, int x, int y) {
+        super.extractRenderState(context, x, y);
         if (isHidden()) return;
         context.text(Minecraft.getInstance().font, expanded ? "-" : "+", x - 10, y + 5, -1, false);
         subStart = y;
@@ -121,22 +121,22 @@ public class SubItem<E> extends ConfigItem<E> {
             int runningY = subStart + 23;
             for (ConfigItem<?> item : configs) {
                 if (item.isHidden()) continue;
-                item.extractRenderState(context, 30, runningY, mouseX, mouseY, delta);
+                item.extractRenderState(context, 30, runningY);
                 runningY += item.getSize() + 3;
             }
         }
     }
 
     @Override
-    public void extractRenderState2(GuiGraphicsExtractor context, int x, int y, int mouseX, int mouseY, float delta) {
-        super.extractRenderState2(context, x, y, mouseX, mouseY, delta);
+    public void extractRenderState2(GuiGraphicsExtractor context, int x, int y) {
+        super.extractRenderState2(context, x, y);
         if (isHidden()) return;
 
         if (expanded) {
             int runningY = y + 23;
             for (ConfigItem<?> item : configs) {
                 if (item.isHidden()) continue;
-                item.extractRenderState2(context, 30, runningY, mouseX, mouseY, delta);
+                item.extractRenderState2(context, 30, runningY);
                 runningY += item.getSize() + 3;
             }
         }
